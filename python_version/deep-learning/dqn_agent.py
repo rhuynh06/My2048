@@ -25,10 +25,10 @@ class DQNAgent:
         self.target = DQN()
         self.target.load_state_dict(self.model.state_dict())
         self.memory = deque(maxlen=20000)
-        self.optimizer = optim.Adam(self.model.parameters(), lr=0.001)
+        self.optimizer = optim.Adam(self.model.parameters(), lr=0.001) # lr = alpha -> learning rate
         self.criterion = nn.SmoothL1Loss()
-        self.epsilon = 0.8
-        self.gamma = 0.99
+        self.epsilon = 0.8 # random (0) or from q-value (1)
+        self.gamma = 0.99 # discount factor: prioritize short-term (0) vs long-term (1)
 
     def act(self, state):
         if random.random() < self.epsilon:
@@ -66,7 +66,6 @@ class DQNAgent:
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
-
 
     def update_target(self):
         self.target.load_state_dict(self.model.state_dict())
