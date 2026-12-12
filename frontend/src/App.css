@@ -1,6 +1,6 @@
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #faf8ef;
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  background-color: #faf9f4;
   color: #776e65;
   margin: 0;
   padding: 0;
@@ -8,4 +8,23 @@ body {
 
 #root {
   padding: 1rem;
+}
+button, select { font: inherit; }
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  cursor: pointer;
+}
+button svg { width: 17px; height: 17px; flex-shrink: 0; }
+button:focus-visible { outline: 3px solid #147963; outline-offset: 2px; }
+body { font-variant-numeric: tabular-nums; }
+@media (max-width: 500px), (max-height: 540px) {
+  #root {
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
 }

@@ -37,52 +37,32 @@ export function addRandomTile(grid: Grid): Grid {
     return newGrid;
 }
 
-export function moveGrid(grid: Grid, direction: Direction): { newGrid: Grid, scoreGained: number, moved: boolean } {
-    const size = grid.length;
-    let totalScore = 0;
+export type Slide = { from: number; to: number; value: number };
 
-    // Clone grid so we don't mutate original
-    const newGrid: Grid = grid.map(row => [...row]);
+export function moveGrid(grid: Grid, direction: Direction) {
+  const size = grid.length;
+  const vertical = direction === "up" || direction === "down";
+  const reverse = direction === "right" || direction === "down";
+  const newGrid = grid.map(row => [...row]);
+  const slides: Slide[] = [];
+  let scoreGained = 0;
 
-    // Helper to get rows or columns depending on direction
-    function getLine(index: number): number[] {
-        if (direction === 'left' || direction === 'right') { // rows
-            return [...newGrid[index]];
-        } else { // columns
-            const col = [];
-            for (let r = 0; r < size; r++) col.push(newGrid[r][index]);
-            return col;
-        }
-    }
-
-    // Helper to set rows or columns depending on direction
-    function setLine(index: number, line: number[]) {
-        if (direction === 'left' || direction === 'right') {
-            newGrid[index] = [...line];
-        } else {
-            for (let r = 0; r < size; r++) newGrid[r][index] = line[r];
-        }
-    }
-
-    for (let i = 0; i < size; i++) {
-        const line = getLine(i);
-
-        if (direction === 'right' || direction === 'down') {
-            line.reverse();
-        }
-
-        const { newRow, score } = moveRow(line);
-        totalScore += score;
-
-        if (direction === 'right' || direction === 'down') {
-            newRow.reverse();
-        }
-
-        setLine(i, newRow);
-    }
-
-    const moved = !gridsEqual(grid, newGrid);
-    return { newGrid, scoreGained: totalScore, moved };
+  for (let i = 0; i < size; i++) {
+    const cells = Array.from({ length: size }, (_, offset) => {
+      const j = reverse ? size - 1 - offset : offset;
+      return vertical ? j * size + i : i * size + j;
+    });
+    const line = cells.map(id => grid[Math.floor(id / size)][id % size]);
+    const { newRow, score, destinations } = moveRow(line);
+    scoreGained += score;
+    cells.forEach((id, j) => {
+      newGrid[Math.floor(id / size)][id % size] = newRow[j];
+    });
+    destinations.forEach((target, source) => {
+      slides.push({ from: cells[source], to: cells[target], value: line[source] });
+    });
+  }
+  return { newGrid, scoreGained, moved: !gridsEqual(grid, newGrid), slides };
 }
 
 export function isGameOver(grid: Grid): boolean {

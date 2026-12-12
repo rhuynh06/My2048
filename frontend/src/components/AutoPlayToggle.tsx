@@ -1,21 +1,21 @@
-// Toggle AI autoplay on/off
-import styles from "../styles/Button.module.css"
+import { Play, Pause, FastForward } from "lucide-react";
+import styles from "../styles/Button.module.css";
 
 interface AutoplayToggleProps {
-  autoplay: boolean;
+  autoplay: 0 | 1 | 2 | 10;
   onToggle: () => void;
 }
 
-const AutoplayToggle: React.FC<AutoplayToggleProps> = ({ autoplay, onToggle }) => {
+export default function AutoplayToggle({ autoplay, onToggle }: AutoplayToggleProps) {
   return (
     <button
       className={`${styles.buttonBase} ${styles.autoplay}`}
       onClick={onToggle}
-      // disabled={true}
+      aria-pressed={!!autoplay}
     >
-      {autoplay ? "Stop Autoplay" : "Start Autoplay"}
+      {!autoplay ? <><Play />Autoplay (1×)</> :
+        autoplay === 10 ? <><Pause />Pause</> :
+          <><FastForward />{autoplay === 1 ? "2×" : "10×"}</>}
     </button>
   );
-};
-
-export default AutoplayToggle;
+}

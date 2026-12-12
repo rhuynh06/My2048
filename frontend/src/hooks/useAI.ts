@@ -1,33 +1,39 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Grid, Direction } from "../game/logic";
 import { convert } from "../utils/helpers";
 import { getBestMoveFromAI } from "../utils/api";
 
-export function useAI() {
-  const [loading, setLoading] = useState(false);
-  const [hint, setHint] = useState<Direction | null>(null);
+async function getAutoMove(grid: Grid, signal?: AbortSignal): Promise<Direction | null> {
+  try {
+    const move = await getBestMoveFromAI(grid, signal);
+    return move ? convert(move) : null;
+  } catch {
+    return null;
+  }
+}
 
-  const getHint = async (grid: Grid): Promise<void> => {
-    setLoading(true);
-    try {
-      const move = await getBestMoveFromAI(grid);
-      setHint(convert(move));
-    } catch (err) {
-      console.error("AI Failed", err);
-    } finally {
-      setLoading(false);
-    }
+export function useAI(grid: Grid) {
+  const [result, setResult] = useState<{
+    board: Grid; direction: Direction | null; loading: boolean;
+  } | null>(null);
+  const request = useRef(0);
+
+  useEffect(() => () => { request.current++; }, [grid]);
+
+  useEffect(() => {
+    if (!result || result.loading) return;
+    const timer = window.setTimeout(() => setResult(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  const getHint = async () => {
+    const id = ++request.current;
+    setResult({ board: grid, direction: null, loading: true });
+    const direction = await getAutoMove(grid);
+    if (id === request.current) setResult({ board: grid, direction, loading: false });
   };
 
-  const getAutoMove = async (grid: Grid): Promise<Direction | null> => {
-    try {
-      const move = await getBestMoveFromAI(grid);
-      return convert(move) || null;
-    } catch (err) {
-      console.error("AI Autoplay Failed", err);
-      return null;
-    }
-  };
-
-  return { getHint, hint, loading, getAutoMove };
+  if (result && result.board !== grid) setResult(null);
+  const current = result?.board === grid ? result : null;
+  return { getHint, getAutoMove, hint: current?.direction, loading: !!current?.loading };
 }

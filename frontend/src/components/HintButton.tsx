@@ -1,3 +1,4 @@
+import { Lightbulb } from "lucide-react";
 // Button that triggers AI hint
 import styles from "../styles/Button.module.css";
 
@@ -11,9 +12,9 @@ const HintButton: React.FC<HintButtonProps> = ({ onHint, loading }) => {
     <button
       className={`${styles.buttonBase} ${styles.hint}`}
       onClick={onHint}
-      // disabled={true}
+      disabled={loading}
     >
-      {loading ? "Thinking..." : "Hint 💡"}
+      <Lightbulb />Hint
     </button>
   );
 };

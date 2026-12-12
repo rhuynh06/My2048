@@ -4,8 +4,9 @@ import { BACKEND_URL } from "../config";
 
 const site = BACKEND_URL;
 
-export async function getBestMoveFromAI(grid: Grid): Promise<string | null> {
+export async function getBestMoveFromAI(grid: Grid, signal?: AbortSignal): Promise<string | null> {
   const response = await fetch(`${site}/hint`, {
+    signal,
     method: "POST",
     headers: {
       "Content-Type": "application/json",

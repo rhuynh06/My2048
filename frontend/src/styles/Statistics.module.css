@@ -1,0 +1,9 @@
+.panel { max-height: 70vh; overflow: auto; font-variant-numeric: tabular-nums; }
+.panel dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel dl div { background: #eee4da; border-radius: 8px; padding: 10px 14px; }
+.panel dt, .panel p { font-size: .85rem; }
+.panel dd { margin: 0; font-size: 1.45rem; font-weight: 700; }
+.panel table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.panel caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
+.panel th, .panel td { padding: 5px 3px; border-bottom: 1px solid #ded6cc; text-align: right; }
+.panel th:first-child, .panel td:first-child { text-align: left; }

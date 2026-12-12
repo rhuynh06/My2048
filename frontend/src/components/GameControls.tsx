@@ -1,3 +1,4 @@
+import { RotateCcw, Undo2 } from "lucide-react";
 // Buttons: restart, difficulty, toggles
 import styles from "../styles/Button.module.css";
 
@@ -13,22 +14,22 @@ const GameControls: React.FC<GameControlProps> = ({
   undoDisabled,
 }) => {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap" }}>
+    <>
       <button 
         className={`${styles.buttonBase}
         ${styles.primary}`}
         onClick={onRestart}
       >
-        New Game
+        <RotateCcw />New Game
       </button>
       <button
         className={`${styles.buttonBase} ${styles.primary}`}
         onClick={onUndo}
         disabled={undoDisabled}
       >
-        Undo ↩️
+        <Undo2 />Undo
       </button>
-    </div>
+    </>
   );
 };
 

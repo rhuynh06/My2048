@@ -4,11 +4,12 @@ import styles from "../styles/Tile.module.css";
 interface TileProps {
   value: number;
   position: { row: number; col: number };
-  isHint?: boolean;
+  origin?: { row: number; col: number };
+  arrival?: number;
   skinMode: string;
 }
 
-const Tile: React.FC<TileProps> = ({ value, position, skinMode }) => {
+const Tile: React.FC<TileProps> = ({ value, position, skinMode, origin, arrival }) => {
   const tileClass =
     value === 0 ? styles.empty : styles[`tile-${value}`] || styles["tile-default"];
 
@@ -34,10 +35,19 @@ const Tile: React.FC<TileProps> = ({ value, position, skinMode }) => {
     return value;
   };
 
+  const animation = origin ? styles.slide : arrival === undefined ? "" :
+    arrival === 0 ? styles.spawn : arrival === 2 ? styles.merge : styles.settle;
+  const offset = (delta: number) => "calc(" + delta + " * (100% + var(--gap)))";
+
   return (
     <div
-      className={`${styles.tile} ${tileClass}`}
+      className={`${styles.tile} ${tileClass} ${animation}`}
+      aria-hidden={!!origin}
       style={{
+        ...(origin && {
+          "--x": offset(origin.col - position.col),
+          "--y": offset(origin.row - position.row),
+        }),
         gridRowStart: position.row + 1,
         gridColumnStart: position.col + 1,
       }}

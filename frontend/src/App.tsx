@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useGameState } from "./hooks/useGameState";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { useAI } from "./hooks/useAI";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import type { Direction } from "./game/logic";
 
+import StatisticsPanel from "./components/StatisticsPanel";
 import GameBoard from "./components/GameBoard";
 import GameControls from "./components/GameControls";
 import ScoreBoard from "./components/ScoreBoard";
@@ -14,15 +15,16 @@ import HintButton from "./components/HintButton";
 import AutoplayToggle from "./components/AutoPlayToggle";
 import UpdateList from "./components/UpdatesList";
 
+import header from "/header.png";
 import "./App.css";
 import styles from "./styles/App.module.css";
-import header from "/header.png";
+import { ChartColumn, Settings2, Newspaper } from "lucide-react";
 
 function App() {
   const {
     grid,
     score,
-    highScore,
+    highScore, stats, slides, history,
     moves,
     gameOver,
     difficulty,
@@ -35,18 +37,20 @@ function App() {
     shouldShowGameOverModal,
   } = useGameState();
 
-  const { getHint, hint, loading, getAutoMove } = useAI();
+  const { getHint, hint, loading, getAutoMove } = useAI(grid);
   const [skinMode, setSkinMode] = useLocalStorage("skinMode", "numbers");
   const [mods, setMods] = useLocalStorage("mods", {} as Record<string, boolean>);
   const [showSettings, setShowSettings] = useState(false);
-  const [visibleHint, setVisibleHint] = useState<Direction | null>(null);
-  const hintTimeoutRef = useRef<number | null>(null);
-  const [hintRequestId, setHintRequestId] = useState(0);
-  const [autoplay, setAutoplay] = useState(false);
-  const autoplayRef = useRef<number | null>(null);
+  const [autoplay, setAutoplay] = useState<0 | 1 | 2 | 10>(0);
+  const [showStats, setShowStats] = useState(false);
+  const [showUpdates, setShowUpdates] = useState(false);
+  const paused = showUpdates || showStats || showSettings || shouldShowWinModal || gameOver;
 
   // Player move
-  useKeyboard(move);
+  const play = (dir: Direction) => {
+    if (!paused) move(dir);
+  };
+  useKeyboard(play);
 
   // Mods (TO BE ADDED)
   const toggleMod = (modName: string) => {
@@ -56,63 +60,28 @@ function App() {
     }));
   };
 
-  // Hint
-  const arrowMap: Record<string, string> = {
-    up: '↑',
-    left: '←',
-    down: '↓',
-    right: '→',
-  };
-
-  const handleHintClick = () => {
-    getHint(grid);
-    setHintRequestId(prev => prev + 1); 
-  };
-
-  useEffect(() => {
-    if (!hint) return;
-
-    // Whenever hint changes or user requested hint again, reset visibleHint and timer
-    setVisibleHint(hint);
-
-    if (hintTimeoutRef.current) clearTimeout(hintTimeoutRef.current);
-
-    hintTimeoutRef.current = setTimeout(() => {
-      setVisibleHint(null);
-    }, 3000);
-
-    return () => {
-      if (hintTimeoutRef.current) clearTimeout(hintTimeoutRef.current);
-    };
-  }, [hint, hintRequestId]);
-
   // Autoplay
   const toggleAutoplay = () => {
-    setAutoplay(prev => !prev);
+    setAutoplay(speed => speed === 0 ? 1 : speed === 1 ? 2 : speed === 2 ? 10 : 0);
   };
 
   useEffect(() => {
-    if (autoplay && !gameOver) {
-      autoplayRef.current = setInterval(async () => {
-        const nextMove = await getAutoMove(grid);
-        if (nextMove) {
-          move(nextMove);
-        } else {
-          setAutoplay(false);
-          if (autoplayRef.current) clearInterval(autoplayRef.current);
-        }
-      }, 500); // to increase speed (min: 10)
-    } else {
-      if (autoplayRef.current) {
-        clearInterval(autoplayRef.current);
-        autoplayRef.current = null;
-      }
-    }
-
+    if (!autoplay || paused) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Request the next move during the delay, then wait for both to finish.
+    const decision = getAutoMove(grid, signal);
+    const timer = window.setTimeout(async () => {
+      const direction = await decision;
+      if (signal.aborted) return;
+      if (direction) move(direction);
+      else setAutoplay(0);
+    }, 500 / autoplay);
     return () => {
-      if (autoplayRef.current) clearInterval(autoplayRef.current);
+      controller.abort();
+      window.clearTimeout(timer);
     };
-  }, [autoplay, grid, gameOver, getAutoMove, move]);
+  }, [autoplay, grid, paused, getAutoMove, move]);
 
   // Preload Skins
   useEffect(() => {
@@ -124,25 +93,23 @@ function App() {
   }, [skinMode]);
 
   return (
-    <div style={{ maxWidth: 480, margin: "auto", textAlign: "center" }}>
-      {/* <h1 className={styles.title}>My2048</h1> */}
-      <img src={header} width="100%" ></img>
+    <div className={styles.layout}>
+      <header className={styles.header}>
+        <h1><img src={header} alt="My2048" /></h1>
+        <ScoreBoard score={score} highScore={highScore} />
+      </header>
+      <nav className={styles.topControls} aria-label="Game menu">
+        <button onClick={() => setShowSettings(true)}><Settings2 />Settings</button>
+        <button onClick={() => setShowStats(true)}><ChartColumn />Statistics</button>
+        <button onClick={() => setShowUpdates(true)}><Newspaper />Updates</button>
+      </nav>
 
-      {/* SETTINGS PANEL */}
-      <div className={styles.topControls}>
-        <button
-          className={styles.settingsButton}
-          onClick={() => setShowSettings(true)}
-        >
-          ⚙️ Settings
-        </button>
-        <div className={styles.updateDropdown}>
-          <button className={styles.updateButton}>📝 Updates</button>
-          <div className={styles.updateList}>
-            <UpdateList />
-          </div>
-        </div>
-      </div>
+      <Modal show={showUpdates} onClose={() => setShowUpdates(false)} title="Updates">
+        <UpdateList />
+      </Modal>
+      <Modal show={showStats} onClose={() => setShowStats(false)} title="Statistics">
+        <StatisticsPanel stats={stats} />
+      </Modal>
 
       {/* SETTINGS MODAL */}
       <Modal show={showSettings} onClose={() => setShowSettings(false)} title="Settings">
@@ -184,26 +151,30 @@ function App() {
         </div>
       </Modal>
 
-      <ScoreBoard score={score} highScore={highScore} moves={moves} />
-
-      <div>
-        <GameBoard grid={grid} skinMode={skinMode} />
-        {visibleHint && (
-          <div className={styles.hintArrow} aria-label={`Hint arrow pointing ${visibleHint}`}>
-            {arrowMap[visibleHint]}
-          </div>
-        )}
+      <div className={styles.status}>
+        <span>Moves: {moves}</span>
+        {!!autoplay && <span className={styles.speed}>{autoplay}×</span>}
+        <span role="status" className={hint ? styles.cue : undefined}>
+          {loading ? "Finding a move…" : hint ? (
+            <><b aria-hidden="true">{{ up: "↑", down: "↓", left: "←", right: "→" }[hint]}</b> Move {hint}</>
+          ) : hint === null ? "Hint unavailable" : (
+            <>{grid.length} × {grid.length} · {difficulty}</>
+          )}
+        </span>
+      </div>
+      <div className={styles.playArea} data-hint={hint || undefined} data-fast={autoplay === 10}>
+        <GameBoard onSwipe={play} slides={slides} moves={moves} grid={grid} skinMode={skinMode} />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+      <div className={styles.actions}>
         <GameControls
           onRestart={restart}
           onUndo={undo}
-          undoDisabled={gameOver}
+          undoDisabled={gameOver || !history.length}
         />
 
         <HintButton
-          onHint={handleHintClick}
+          onHint={getHint}
           loading={loading}
         />
 

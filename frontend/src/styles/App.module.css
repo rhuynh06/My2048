@@ -1,100 +1,101 @@
-/* Title styling (matches original 2048 look) */
-.title {
-  font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 700;
-  font-size: 4rem;
-  color: #776e65;
-  margin: 1rem 0 0.5rem;
-  user-select: none;
-  text-shadow: 1px 1px #f9f6f2;
-  letter-spacing: -1px;
+.layout {
+  max-width: 464px;
+  margin: clamp(0px, 5vh - 30px, 44px) auto 0;
+  color: #263f3b;
 }
-
-/* Flex container for Settings + Updates */
-.topControls {
+.header, .status, .topControls {
   display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
 }
-
-/* Shared button styles */
-.settingsButton,
-.updateButton {
-  width: 130px;
-  height: 42px;
-  font-size: 1rem;
+.header { gap: 12px; }
+.header h1 { margin: 0; min-width: 0; flex: 1; }
+.header img { display: block; width: 100%; }
+.speed {
+  margin-right: auto;
+  margin-left: 8px;
+  padding: 2px 7px;
   border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  font-family: 'Inter', 'Roboto', sans-serif;
-  font-weight: 500;
-  transition: background-color 0.2s ease;
+  color: #125849;
+  background: #d7ede2;
 }
-
-/* Unique styles for Settings button */
-.settingsButton {
-  background-color: #8f7a66;
-  color: #f9f6f2;
+.playArea[data-fast="true"] { --fast-slide: 32ms; --fast-pop: 15ms; }
+.topControls {
+  margin-top: 14px;
+  padding: 0 4px;
+  border-block: 1px solid #dfddd4;
 }
-
-.settingsButton:hover {
-  background-color: #9f8b76;
+.topControls button {
+  border: 0;
+  color: #405952;
+  background: transparent;
+  font-size: clamp(.78rem, 3.5vw, .93rem);
+  min-height: 46px;
+  padding: 0 4px;
+  gap: 6px;
 }
-
-/* Unique styles for Updates button */
-.updateButton {
-  background-color: #4b6587;
-  color: #f0f0f0;
+.topControls button:hover { color: #ac4829; }
+.status {
+  min-height: 48px;
+  font-size: .9rem;
+  font-weight: 600;
+  color: #5a655e;
+  text-transform: capitalize;
 }
-
-.updateButton:hover {
-  background-color: #5b76a0;
+.cue {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #125849;
+  background: #d7ede2;
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-transform: none;
 }
-
-/* Wrapper for dropdown */
-.updateDropdown {
-  position: relative;
-}
-
-/* Hidden by default */
-.updateList {
-  display: none;
+.cue b { font: bold 1.3rem/1.1 system-ui; }
+.playArea { position: relative; }
+.playArea[data-hint]::after {
+  content: "";
   position: absolute;
-  top: 115%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 320px;
-  background: #fcfcfc;
-  padding: 1rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-  z-index: 10;
-  text-align: left;
-  max-height: 300px;
-  overflow-y: auto;
+  background: #147963;
+  border-radius: 6px;
+  pointer-events: none;
 }
-
-/* Show on hover */
-.updateDropdown:hover .updateList {
-  display: block;
+.playArea[data-hint="up"]::after, .playArea[data-hint="down"]::after {
+  inset-inline: 28%;
+  height: 5px;
 }
-
-/* Hint */
-.hintArrow {
-  position: absolute;
-  top: 65%;
-  left: 50%;
-  transform: translate(-50%, -50%) !important; 
-  font-size: 20rem;
-  color: #00bcd4;
-  animation: pulse 1.5s infinite;
-  transition: opacity 0.5s ease-in-out;
+.playArea[data-hint="left"]::after, .playArea[data-hint="right"]::after {
+  inset-block: 28%;
+  width: 5px;
 }
+.playArea[data-hint="up"]::after { top: 1px; }
+.playArea[data-hint="down"]::after { bottom: 1px; }
+.playArea[data-hint="left"]::after { left: 1px; }
+.playArea[data-hint="right"]::after { right: 1px; }
+.actions {
+  display: grid;
+  grid-template-columns: 1.2fr .85fr .75fr 1.4fr;
+  gap: 7px;
+  margin-top: 16px;
+}
+@media (max-width: 480px), (max-height: 540px) {
+  .layout { margin-top: 0; }
+  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+  .topControls { margin-top: 8px; }
+  .status { min-height: 40px; }
+  .playArea { width: min(100%, max(250px, 100svh - 305px)); margin: auto; }
+}
+@media (max-height: 540px) and (min-width: 540px) and (orientation: landscape) {
+  .layout {
+    display: grid;
+    max-width: 880px;
+    grid-template-columns: minmax(0, 1fr) min(47%, 94svh);
+    gap: 4px 14px;
+    align-items: center;
+  }
+  .playArea { grid-area: 1 / 2 / 5 / 3; width: 100%; }
+  .topControls, .actions { margin: 0; }
+  .topControls button { font-size: .76rem; gap: 3px; }
 
-@keyframes pulse {
-  0% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.6; }
-  100% { transform: scale(1); opacity: 1; }
 }

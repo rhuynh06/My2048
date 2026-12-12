@@ -19,7 +19,6 @@
   width: 90%;
   max-width: 360px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-  font-family: 'Clear Sans', 'Helvetica Neue', sans-serif;
   animation: scaleIn 0.25s ease-out;
 }
 
@@ -67,3 +66,24 @@
   line-height: 1.5;
   text-align: left;
 }
+
+.modal {
+  box-sizing: border-box;
+  width: min(94vw, 408px);
+  max-width: none;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 16px;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 8px;
+  margin-bottom: 6px;
+  background: #faf8f2;
+}
+.modal button, .modal select { min-height: 44px; min-width: 44px; font-size: 1rem; }
+
+.content button { border: none; background: #24564b; color: white; border-radius: 10px; padding: 0 14px; }

@@ -1,27 +1,14 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 70px);
-  grid-template-rows: repeat(4, 70px);
-  gap: 10px;
-  justify-content: center;
-  margin: 1rem 0;
-  background: #bbada0;
-  padding: 10px;
-  border-radius: 8px;
-}
-
 .tile {
-  background: #eee4da;
-  border-radius: 4px;
+  background: #fffaf0;
+  border-radius: 9px;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 2rem;
-  color: #776e65;
+  color: #50473e;
   user-select: none;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s;
-  font-family: system-ui, "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   text-align: center;
   line-height: 1;
   overflow: hidden;
@@ -41,8 +28,8 @@
 }
 
 /* Default Number Skins */
-.tile-2 { background: #eee4da; color: #776e65; }
-.tile-4 { background: #ede0c8; color: #776e65; }
+.tile-2 { background: #fffaf0; color: #50473e; }
+.tile-4 { background: #fae3bb; color: #50473e; }
 .tile-8 { background: #f2b179; color: #f9f6f2; }
 .tile-16 { background: #f59563; color: #f9f6f2; }
 .tile-32 { background: #f67c5f; color: #f9f6f2; }
@@ -52,3 +39,39 @@
 .tile-512 { background: #edc850; color: #f9f6f2; }
 .tile-1024 { background: #edc53f; color: #f9f6f2; }
 .tile-2048 { background: #edc22e; color: #f9f6f2; }
+.empty { background: #e3ddd2; }
+.tile { font-size: min(2.55rem, 8.6cqi); }
+.tile-1024, .tile-2048, .tile-default { font-size: min(1.6rem, 5cqi); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .slide { animation: slide var(--slide-time) ease-out forwards; }
+  .settle { animation: reveal 1ms var(--slide-time) backwards; }
+  .spawn { animation: spawn var(--fast-pop, 120ms) var(--slide-time) backwards; }
+  .merge { animation: merge var(--fast-pop, 145ms) var(--slide-time) backwards; z-index: 1; }
+}
+
+@keyframes slide {
+  from { transform: translate(var(--x), var(--y)); }
+  99.99% { visibility: visible; }
+  to { transform: translate(0, 0); visibility: hidden; }
+}
+
+@keyframes reveal {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+@keyframes spawn {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes merge {
+  from { visibility: hidden; transform: scale(1); }
+  45% { visibility: visible; transform: scale(1.13); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { display: none; }
+}
