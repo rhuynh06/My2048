@@ -1,0 +1,10 @@
+# The build starts at the repo root, so include only the API and shared search code.
+**
+!backend/
+!backend/main.py
+!backend/requirements.txt
+!python_version/
+!python_version/__init__.py
+!python_version/game.py
+!python_version/search/
+!python_version/search/*.py

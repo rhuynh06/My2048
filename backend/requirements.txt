@@ -1,5 +1,4 @@
-torch
-fastapi
+fastapi>=0.100
 uvicorn
 numpy
-pydantic
+pydantic>=2
