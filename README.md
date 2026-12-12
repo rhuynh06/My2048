@@ -1,59 +1,30 @@
 # My2048
 
-My2048 is a full-stack, AI-enhanced version of the classic 2048 game. Built with React and FastAPI, this reimagined version includes intelligent hinting and auto-play, difficulty modes, custom tile skins, and mod-ready architecture. It's more than a puzzle game—it's a platform for experimenting with strategy, design, and smart automation. It is a personal project created to deepen my understanding of AI techniques, including search-based algorithms and deep learning training.
+[Play My2048](https://rhuynh06.github.io/My2048/) on a 3×3, 4×4 or 5×5 board. Swipe or use the arrow keys or WASD. Try custom skins and undo up to ten moves.
 
----
+Expectimax powers both AI hints and autoplay. Watch it play at 1×, 2× or 10× speed.
 
-## Features
+## Run locally
 
-- Clean React UI with smooth animations  
-- Difficulty modes: Easy (5×5), Medium (4×4), Hard (3×3)  
-- AI-powered **hints** and **auto-play** using Expectimax  
-- Custom skins (Anime, Minecraft, Programming, Pokémon, and more)  
-- Win & Game Over modals  
-- Undo support (up to 10 moves)
-
----
-
-## Tech Stack
-
-- **Frontend**: React + TypeScript + CSS Modules  
-- **Backend**: Python + FastAPI + NumPy  
-- **AI**: Expectimax tree search with heuristics  
-- **Storage**: LocalStorage (score, settings, skins)  
-
----
-
-## Run Locally (Recommended for Best Performance)
+Start the React frontend from the repository root.
 
 ```bash
-# Clone the repository
-git clone https://github.com/rhuynh06/My2048.git
-cd My2048
-
-# --- Backend Setup ---
-cd backend
-pip install fastapi uvicorn numpy
-uvicorn main:app --reload --port 5050 # Runs at http://localhost:5050
-
-# --- Frontend Setup (open a new terminal window/tab) ---
-cd ../frontend
-npm install
-npm run dev  # Runs at http://localhost:5173
-
-# --- Python Versions ---
-
-# Search-Based AI (Expectimax)
-cd ../python_version/search-based
-python logic.py   # Play 2048 yourself in the terminal
-python ai.py      # Watch the AI play in the terminal
-python ui.py      # Play with Tkinter GUI + some AI assistance
-
-# Deep Learning AI
-cd ../deep_learning
-python train.py   # Train the neural network model
-python play.py    # Watch the trained model play
-python ui.py      # Play with Tkinter GUI + AI assistance
+cd frontend
+npm ci
+npm run dev
 ```
 
-Inspired by [Gabriele Cirulli's original 2048](https://play2048.co/)
+For hints and autoplay, start the FastAPI service in a second terminal from the repository root.
+
+```bash
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --reload --port 5050
+```
+
+## Experiments
+
+The [notebook](python_version/main.ipynb) trained DQN, Double DQN, their prioritized replay variants, A2C and PPO for 1,000 episodes each. It tested all six alongside Greedy, Expectimax and Monte Carlo tree search (MCTS) on the same 100 held-out 4×4 game seeds.
+
+**Expectimax led with 7,312 points per game** and reached 2048 once. MCTS averaged 5,151 points. A2C led the trained agents with 2,606 points and made the fastest decisions.
+
+Inspired by [Gabriele Cirulli’s 2048](https://play2048.co/).
