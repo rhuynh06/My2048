@@ -1,0 +1,24 @@
+.DS_Store
+
+# Python bytecode and tool caches at any depth
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Trained model artifacts
+outputs/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+
+# Generated notebook runs and editor checkpoints
+python_version/benchmarks/notebook_runs/
+.ipynb_checkpoints/
+
+# Local compatibility link for existing notebook kernels
+python_version/rl/outputs/notebook_runs
+python_version/rl/outputs/*-history.csv
