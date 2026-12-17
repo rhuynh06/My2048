@@ -4,15 +4,15 @@ import styles from "../styles/Button.module.css";
 
 interface HintButtonProps {
   onHint: () => void;
-  loading?: boolean;
+  disabled: boolean;
 }
 
-const HintButton: React.FC<HintButtonProps> = ({ onHint, loading }) => {
+const HintButton: React.FC<HintButtonProps> = ({ onHint, disabled }) => {
   return (
     <button
       className={`${styles.buttonBase} ${styles.hint}`}
       onClick={onHint}
-      disabled={loading}
+      disabled={disabled}
     >
       <Lightbulb />Hint
     </button>

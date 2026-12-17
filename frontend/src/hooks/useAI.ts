@@ -12,13 +12,13 @@ async function getAutoMove(grid: Grid, signal?: AbortSignal): Promise<Direction 
   }
 }
 
-export function useAI(grid: Grid) {
+export function useAI(grid: Grid, disabled: boolean) {
   const [result, setResult] = useState<{
     board: Grid; direction: Direction | null; loading: boolean;
   } | null>(null);
   const request = useRef(0);
 
-  useEffect(() => () => { request.current++; }, [grid]);
+  useEffect(() => () => { request.current++; }, [grid, disabled]);
 
   useEffect(() => {
     if (!result || result.loading) return;
@@ -33,7 +33,7 @@ export function useAI(grid: Grid) {
     if (id === request.current) setResult({ board: grid, direction, loading: false });
   };
 
-  if (result && result.board !== grid) setResult(null);
+  if (result && (disabled || result.board !== grid)) setResult(null);
   const current = result?.board === grid ? result : null;
   return { getHint, getAutoMove, hint: current?.direction, loading: !!current?.loading };
 }

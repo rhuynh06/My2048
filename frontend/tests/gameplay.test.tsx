@@ -177,3 +177,48 @@ it("cycles autoplay at 500, 250 and 50 ms and cancels on pause", async () => {
     vi.useRealTimers();
   }
 });
+
+function toggleMod(name: string) {
+  fireEvent.click(screen.getByText("Settings"));
+  fireEvent.click(screen.getByLabelText(name));
+  fireEvent.click(screen.getByText("✕"));
+}
+
+it("keeps AI disabled across reloads until the last mod is off", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const view = render(<App />);
+  toggleMod("Bomb");
+  toggleMod("Combo");
+  view.unmount();
+  render(<App />);
+  const hint = screen.getByText("Hint");
+  const autoplay = screen.getByText("Autoplay (1×)");
+  expect(hint).toHaveProperty("disabled", true);
+  expect(autoplay).toHaveProperty("disabled", true);
+  toggleMod("Bomb");
+  expect(hint).toHaveProperty("disabled", true);
+  expect(autoplay).toHaveProperty("disabled", true);
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(screen.getByText("Moves: 1")).toBeTruthy();
+  toggleMod("Combo");
+  expect(hint).toHaveProperty("disabled", false);
+  expect(autoplay).toHaveProperty("disabled", false);
+});
+
+it("stops autoplay and discards a hint that arrives after mods turn off", async () => {
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>(done => { resolve = done; });
+  const request = vi.fn(() => pending);
+  vi.stubGlobal("fetch", request);
+  render(<App />);
+  fireEvent.click(screen.getByText("Hint"));
+  fireEvent.click(screen.getByText("Autoplay (1×)"));
+  toggleMod("Bomb");
+  expect(screen.getByRole("status").textContent).toMatch(/mods/i);
+  toggleMod("Bomb");
+  await act(async () => resolve(Response.json({ move: "a" })));
+  expect(screen.queryByText("Move left")).toBeNull();
+  expect(screen.getByText("Hint")).toHaveProperty("disabled", false);
+  expect(screen.getByText("Autoplay (1×)")).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(2);
+});

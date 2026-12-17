@@ -37,9 +37,10 @@ function App() {
     shouldShowGameOverModal,
   } = useGameState();
 
-  const { getHint, hint, loading, getAutoMove } = useAI(grid);
   const [skinMode, setSkinMode] = useLocalStorage("skinMode", "numbers");
   const [mods, setMods] = useLocalStorage("mods", {} as Record<string, boolean>);
+  const aiDisabled = Object.values(mods).some(Boolean);
+  const { getHint, hint, loading, getAutoMove } = useAI(grid, aiDisabled);
   const [showSettings, setShowSettings] = useState(false);
   const [autoplay, setAutoplay] = useState<0 | 1 | 2 | 10>(0);
   const [showStats, setShowStats] = useState(false);
@@ -52,8 +53,8 @@ function App() {
   };
   useKeyboard(play);
 
-  // Mods (TO BE ADDED)
   const toggleMod = (modName: string) => {
+    setAutoplay(0);
     setMods((prev) => ({
       ...prev,
       [modName]: !prev[modName],
@@ -66,7 +67,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (!autoplay || paused) return;
+    if (aiDisabled || !autoplay || paused) return;
     const controller = new AbortController();
     const { signal } = controller;
     // Request the next move during the delay, then wait for both to finish.
@@ -81,7 +82,7 @@ function App() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [autoplay, grid, paused, getAutoMove, move]);
+  }, [aiDisabled, autoplay, grid, paused, getAutoMove, move]);
 
   // Preload Skins
   useEffect(() => {
@@ -155,7 +156,7 @@ function App() {
         <span>Moves: {moves}</span>
         {!!autoplay && <span className={styles.speed}>{autoplay}×</span>}
         <span role="status" className={hint ? styles.cue : undefined}>
-          {loading ? "Finding a move…" : hint ? (
+          {aiDisabled ? "Turn off mods to use hints and autoplay." : loading ? "Finding a move…" : hint ? (
             <><b aria-hidden="true">{{ up: "↑", down: "↓", left: "←", right: "→" }[hint]}</b> Move {hint}</>
           ) : hint === null ? "Hint unavailable" : (
             <>{grid.length} × {grid.length} · {difficulty}</>
@@ -175,10 +176,11 @@ function App() {
 
         <HintButton
           onHint={getHint}
-          loading={loading}
+          disabled={aiDisabled || loading}
         />
 
         <AutoplayToggle
+          disabled={aiDisabled}
           autoplay={autoplay}
           onToggle={toggleAutoplay}
         />
