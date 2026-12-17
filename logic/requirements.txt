@@ -1,0 +1,5 @@
+numpy
+torch
+pygame
+tqdm
+pandas

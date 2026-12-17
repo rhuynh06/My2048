@@ -16,9 +16,9 @@ outputs/
 *.safetensors
 
 # Generated notebook runs and editor checkpoints
-python_version/benchmarks/notebook_runs/
+logic/benchmarks/notebook_runs/
 .ipynb_checkpoints/
 
 # Local compatibility link for existing notebook kernels
-python_version/rl/outputs/notebook_runs
-python_version/rl/outputs/*-history.csv
+logic/rl/outputs/notebook_runs
+logic/rl/outputs/*-history.csv

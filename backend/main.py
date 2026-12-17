@@ -3,8 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StrictInt, field_validator
 
-from python_version.game import valid_actions
-from python_version.search import ExpectimaxAgent
+from logic.game import valid_actions
+from logic.search import ExpectimaxAgent
 
 app = FastAPI()
 app.add_middleware(
