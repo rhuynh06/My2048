@@ -5,9 +5,14 @@ import * as logic from "../src/game/logic";
 import * as mods from "../src/game/mods";
 import { useGameState } from "../src/hooks/useGameState";
 import App from "../src/App";
+import { getBestMoveFromAI } from "../src/utils/api";
+
+vi.mock("../src/utils/api", () => ({ getBestMoveFromAI: vi.fn() }));
+const request = vi.mocked(getBestMoveFromAI);
 
 afterEach(() => {
   cleanup();
+  request.mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -129,7 +134,7 @@ it("ignores taps, cancelled gestures and pinch gestures, then plays one move per
 
 it("shows a hint outside the board and clears it on the next move", async () => {
   vi.spyOn(Math, "random").mockReturnValue(0);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ move: "a" })));
+  request.mockResolvedValue("left");
   const view = render(<App />);
   fireEvent.click(screen.getByText("Hint"));
   await screen.findByText("Move left");
@@ -140,12 +145,12 @@ it("shows a hint outside the board and clears it on the next move", async () => 
 
 it("ignores a delayed hint for a previous board", async () => {
   vi.spyOn(Math, "random").mockReturnValue(0);
-  let resolve!: (response: Response) => void;
-  vi.stubGlobal("fetch", () => new Promise<Response>(done => { resolve = done; }));
+  let resolve!: (move: logic.Direction) => void;
+  request.mockImplementation(() => new Promise(done => { resolve = done; }));
   render(<App />);
   fireEvent.click(screen.getByText("Hint"));
   fireEvent.keyDown(window, { key: "ArrowLeft" });
-  await act(async () => resolve(Response.json({ move: "a" })));
+  await act(async () => resolve("left"));
   expect(screen.queryByText("Move left")).toBeNull();
   expect(screen.queryByText("Finding a move…")).toBeNull();
 });
@@ -154,13 +159,8 @@ it("cycles autoplay at 500, 250 and 50 ms and cancels on pause", async () => {
   vi.useFakeTimers();
   try {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    const fetchMove = vi.fn(async (_url: string, options: RequestInit) => {
-      const { grid } = JSON.parse(String(options.body));
-      const keys = { left: "a", right: "d", down: "s", up: "w" };
-      const dir = (Object.keys(keys) as logic.Direction[]).find(d => logic.moveGrid(grid, d).moved);
-      return Response.json({ move: dir && keys[dir] });
-    });
-    vi.stubGlobal("fetch", fetchMove);
+    request.mockImplementation(async grid =>
+      (["left", "right", "down", "up"] as logic.Direction[]).find(d => logic.moveGrid(grid, d).moved) ?? null);
     render(<App />);
     const button = screen.getByRole("button", { name: "Autoplay (1×)" });
     for (const [index, delay] of [500, 250, 50].entries()) {
@@ -172,7 +172,7 @@ it("cycles autoplay at 500, 250 and 50 ms and cancels on pause", async () => {
       expect(screen.getByText("Moves: " + (index + 1))).toBeTruthy();
     }
     fireEvent.click(button);
-    expect(fetchMove.mock.calls.at(-1)?.[1].signal.aborted).toBe(true);
+    expect(request.mock.calls.at(-1)?.[1]?.aborted).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(screen.getByText("Moves: 3")).toBeTruthy();
     expect(button.textContent).toBe("Autoplay (1×)");
@@ -209,17 +209,16 @@ it("keeps AI disabled across reloads until the last mod is off", () => {
 });
 
 it("stops autoplay and discards a hint that arrives after mods turn off", async () => {
-  let resolve!: (response: Response) => void;
-  const pending = new Promise<Response>(done => { resolve = done; });
-  const request = vi.fn(() => pending);
-  vi.stubGlobal("fetch", request);
+  let resolve!: (move: logic.Direction) => void;
+  const pending = new Promise<logic.Direction>(done => { resolve = done; });
+  request.mockReturnValue(pending);
   render(<App />);
   fireEvent.click(screen.getByText("Hint"));
   fireEvent.click(screen.getByText("Autoplay (1×)"));
   toggleMod("Bomb");
   expect(screen.getByRole("status").textContent).toMatch(/mods/i);
   toggleMod("Bomb");
-  await act(async () => resolve(Response.json({ move: "a" })));
+  await act(async () => resolve("left"));
   expect(screen.queryByText("Move left")).toBeNull();
   expect(screen.getByText("Hint")).toHaveProperty("disabled", false);
   expect(screen.getByText("Autoplay (1×)")).toBeTruthy();
@@ -228,7 +227,7 @@ it("stops autoplay and discards a hint that arrives after mods turn off", async 
 
 it("keeps assisted and modded records separate across undo and restart", async () => {
   vi.spyOn(Math, "random").mockReturnValue(0);
-  vi.stubGlobal("fetch", async () => Response.json({ move: "a" }));
+  request.mockResolvedValue("left");
   render(<App />);
   fireEvent.click(screen.getByText("Hint"));
   await screen.findByText("Move left");
