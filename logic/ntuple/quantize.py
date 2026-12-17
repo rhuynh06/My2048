@@ -22,4 +22,4 @@ def export(source: Path, destination: Path):
 
 
 if __name__ == "__main__":
-    export(Path(sys.argv[1]), Path(__file__).resolve().parents[1] / "frontend/public/models/ntuple-f16-v1.bin")
+    export(Path(sys.argv[1]), Path(__file__).resolve().parents[2] / "frontend/public/models/ntuple-f16-v1.bin")

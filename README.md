@@ -59,7 +59,24 @@ logic/outputs/trainer 100000 1 logic/outputs/ntuple.bin
 python -m logic.benchmarks.compare ntuple
 ```
 
-Run `python -m logic.benchmarks.compare baseline improved ntuple` for a side-by-side comparison. Add `--games 5` for a quick check. See the [browser replay guide](investigation/README.md) for quantization and verification.
+Run `python -m logic.benchmarks.compare baseline improved ntuple` for a side-by-side comparison. Add `--games 5` for a quick check.
+
+### Quantize the browser model
+
+After training, run the following from the repository root to replace the browser weights and rebuild the static site.
+
+```bash
+python -m logic.ntuple.quantize logic/outputs/ntuple.bin
+npm --prefix frontend run build
+```
+
+Quantization reduces the weights from 16 MiB to 8 MiB. On 280,148 reference boards, TypeScript Float32 matched every Python move and Float16 matched 99.66%. In separate games on the same 100 seeds, Float16 won 94 games and Float32 won 95.
+
+The `research/quantization-replay` branch preserves the benchmark scripts, model hashes and methodology. Read the report with `git show research/quantization-replay:investigation/README.md`.
+
+### Check the static UI
+
+Start the built site with `npm --prefix frontend run preview -- --port 4188 --strictPort`. In another terminal, run `node frontend/tests/browser.cjs` with Chrome installed and Playwright available to Node. The check blocks external requests and exercises hints, autoplay, pause, undo, restart, board sizes, mods and fallback when the model fails to load.
 
 ## Credits
 

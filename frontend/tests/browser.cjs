@@ -12,10 +12,6 @@ await page.addInitScript(()=>{
 })
 const url='http://localhost:4188/My2048/'
 page.on('pageerror',e=>console.log('page error',e.message))
-if(process.argv[2]==='bench'){
-await page.goto(url+'probe.html')
-console.log(await page.evaluate(()=>window.run()))
-}else{
 let models=0,external=0,fail=false
 await page.route('**/*',r=>{
 const path=r.request().url()
@@ -48,5 +44,4 @@ await click('Settings');await page.getByRole('checkbox',{name:'Bomb',exact:true}
 fail=true;await page.reload();await hint();assert.equal(models,2)
 assert.equal(external,0)
 console.log({n,models,external,checks:'passed'})
-}
 await browser.close()})().catch(e=>{console.error(e);process.exit(1)})
