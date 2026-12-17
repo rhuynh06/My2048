@@ -25,6 +25,8 @@ function App() {
     grid,
     score,
     highScore, stats, slides, history,
+    mods, toggleMod, effects, multiplier, records, category, setAssisted,
+    deleting, setDeleting, deleteAvailable, removeTile,
     moves,
     gameOver,
     difficulty,
@@ -38,8 +40,7 @@ function App() {
   } = useGameState();
 
   const [skinMode, setSkinMode] = useLocalStorage("skinMode", "numbers");
-  const [mods, setMods] = useLocalStorage("mods", {} as Record<string, boolean>);
-  const aiDisabled = Object.values(mods).some(Boolean);
+  const aiDisabled = category === "MODS";
   const { getHint, hint, loading, getAutoMove } = useAI(grid, aiDisabled);
   const [showSettings, setShowSettings] = useState(false);
   const [autoplay, setAutoplay] = useState<0 | 1 | 2 | 10>(0);
@@ -49,17 +50,11 @@ function App() {
 
   // Player move
   const play = (dir: Direction) => {
-    if (!paused) move(dir);
+    if (!paused && !deleting) move(dir);
   };
   useKeyboard(play);
 
-  const toggleMod = (modName: string) => {
-    setAutoplay(0);
-    setMods((prev) => ({
-      ...prev,
-      [modName]: !prev[modName],
-    }));
-  };
+  if (hint && category === "ALL MANUAL") setAssisted(true);
 
   // Autoplay
   const toggleAutoplay = () => {
@@ -75,7 +70,7 @@ function App() {
     const timer = window.setTimeout(async () => {
       const direction = await decision;
       if (signal.aborted) return;
-      if (direction) move(direction);
+      if (direction) move(direction, true);
       else setAutoplay(0);
     }, 500 / autoplay);
     return () => {
@@ -109,6 +104,12 @@ function App() {
         <UpdateList />
       </Modal>
       <Modal show={showStats} onClose={() => setShowStats(false)} title="Statistics">
+        <h3>Best scores</h3>
+        <div className={styles.status}>
+          {Object.entries(records).map(([name, value]) => (
+            <span key={name} className={name === category ? styles.cue : undefined}>{name} {value}</span>
+          ))}
+        </div>
         <StatisticsPanel stats={stats} />
       </Modal>
 
@@ -123,7 +124,10 @@ function App() {
           skinMode={skinMode}
           onSkinChange={setSkinMode}
           mods={mods}
-          onModToggle={toggleMod}
+          onModToggle={name => {
+            setAutoplay(0);
+            toggleMod(name);
+          }}
         />
       </Modal>
 
@@ -164,9 +168,19 @@ function App() {
         </span>
       </div>
       <div className={styles.playArea} data-hint={hint || undefined} data-fast={autoplay === 10}>
-        <GameBoard onSwipe={play} slides={slides} moves={moves} grid={grid} skinMode={skinMode} />
+        <GameBoard effects={effects} onDelete={deleting ? removeTile : undefined} onSwipe={play} slides={slides} moves={moves} grid={grid} skinMode={skinMode} />
       </div>
 
+      {(mods.delete || mods.chain || mods.combo) && (
+        <div className={styles.status}>
+          {(mods.chain || mods.combo) && <span>Multiplier {multiplier}×</span>}
+          {mods.delete && (
+            <button disabled={!deleteAvailable} aria-pressed={deleting} onClick={() => setDeleting(!deleting)}>
+              {deleting ? "Tap a tile or cancel" : deleteAvailable ? "Delete (1)" : "Delete used"}
+            </button>
+          )}
+        </div>
+      )}
       <div className={styles.actions}>
         <GameControls
           onRestart={restart}

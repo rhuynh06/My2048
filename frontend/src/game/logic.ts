@@ -12,6 +12,10 @@ export function initGrid(rows: number = 4, cols: number = 4): Grid {
 }
 
 export function addRandomTile(grid: Grid): Grid {
+  return spawnTile(grid).grid;
+}
+
+export function spawnTile(grid: Grid) {
     const size = grid.length;
     const emptyCells = [];
 
@@ -23,7 +27,7 @@ export function addRandomTile(grid: Grid): Grid {
     }
 
     // No empty cells -> No changes
-    if (emptyCells.length == 0) return grid;
+    if (emptyCells.length == 0) return { grid, id: -1 };
 
     // Randomly pick from empty cells
     const [row, col] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
@@ -34,24 +38,28 @@ export function addRandomTile(grid: Grid): Grid {
     // Clone to avoid mutation
     const newGrid = grid.map(row => row.slice());
     newGrid[row][col] = newValue;
-    return newGrid;
+    return { grid: newGrid, id: row * size + col };
 }
 
 export type Slide = { from: number; to: number; value: number };
 
-export function moveGrid(grid: Grid, direction: Direction) {
-  const size = grid.length;
+export function lineCells(size: number, direction: Direction, i: number) {
   const vertical = direction === "up" || direction === "down";
   const reverse = direction === "right" || direction === "down";
+  return Array.from({ length: size }, (_, offset) => {
+    const j = reverse ? size - 1 - offset : offset;
+    return vertical ? j * size + i : i * size + j;
+  });
+}
+
+export function moveGrid(grid: Grid, direction: Direction) {
+  const size = grid.length;
   const newGrid = grid.map(row => [...row]);
   const slides: Slide[] = [];
   let scoreGained = 0;
 
   for (let i = 0; i < size; i++) {
-    const cells = Array.from({ length: size }, (_, offset) => {
-      const j = reverse ? size - 1 - offset : offset;
-      return vertical ? j * size + i : i * size + j;
-    });
+    const cells = lineCells(size, direction, i);
     const line = cells.map(id => grid[Math.floor(id / size)][id % size]);
     const { newRow, score, destinations } = moveRow(line);
     scoreGained += score;

@@ -107,7 +107,14 @@ const skinLegendMap: Record<string, (string | number)[]> = {
 };
 
 const difficulties = ["easy", "medium", "hard"];
-const modList = ["bomb", "combo", "chain", "delete", "frozen", "quantum"];
+const modDescriptions = {
+  bomb: "Merge a Bomb to clear the surrounding 3×3 area, including the merged tile.",
+  combo: "Multiply points by the number of merges in a move.",
+  chain: "Multiply points by consecutive scoring moves. A slide without a merge resets the streak.",
+  delete: "Remove one tile per game without using a turn.",
+  frozen: "Frozen tiles block movement for three moves. The snowflake counts down to thaw.",
+  quantum: "Match either value shown. The highest shared value merges into a regular tile.",
+};
 const skinOptions = [
   {
     value: "numbers",
@@ -211,22 +218,24 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
       </div>
 
-      {/* TO BE ADDED... */}
       <div style={{ marginTop: 10 }}>
-        {/* <strong>Mods:</strong> */}
-        <strong>TO BE ADDED</strong>
-        {modList.map((mod) => (
+        <strong>Mods</strong>
+        <p>Changing any mod restarts the game. Mods disable hints and autoplay.</p>
+        {Object.entries(modDescriptions).map(([mod, description]) => (
           <div key={mod}>
             <label>
               <input
                 type="checkbox"
+                aria-describedby={mod}
                 checked={mods[mod] || false}
                 onChange={() => onModToggle(mod)}
               />
               {mod.charAt(0).toUpperCase() + mod.slice(1)}
             </label>
+            <div id={mod}><small>{description}</small></div>
           </div>
         ))}
+        <p>Combo and Chain multiply together up to 10×. Each enabled special tile has a 10% chance to appear per spawn.</p>
       </div>
     </div>
   );

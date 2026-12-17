@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { Effects } from "../game/mods";
 import Tile from "./Tile";
 import type { Direction, Grid, Slide } from "../game/logic";
 import styles from "../styles/Gameboard.module.css";
@@ -8,10 +9,12 @@ interface GameBoardProps {
   skinMode: string;
   slides: Slide[];
   moves: number;
+  effects: Effects;
+  onDelete?: (id: number) => void;
   onSwipe: (direction: Direction) => void;
 }
 
-export default function GameBoard({ grid, skinMode, slides, moves, onSwipe }: GameBoardProps) {
+export default function GameBoard({ grid, skinMode, slides, moves, onSwipe, effects, onDelete }: GameBoardProps) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const size = grid.length;
   const cells = grid.flat();
@@ -30,7 +33,7 @@ export default function GameBoard({ grid, skinMode, slides, moves, onSwipe }: Ga
       onTouchEnd={({ changedTouches, touches }) => {
         const origin = start.current;
         start.current = null;
-        if (!origin || touches.length || changedTouches.length !== 1) return;
+        if (onDelete || !origin || touches.length || changedTouches.length !== 1) return;
         const dx = changedTouches[0].clientX - origin.x;
         const dy = changedTouches[0].clientY - origin.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
@@ -47,6 +50,7 @@ export default function GameBoard({ grid, skinMode, slides, moves, onSwipe }: Ga
       ))}
       {cells.map((value, id) => value > 0 && (
         <Tile key={moves + "-tile-" + id} value={value} position={position(id)}
+          effect={effects[id]} onDelete={onDelete && (() => onDelete(id))}
           skinMode={skinMode} arrival={slides.length ? arrivals.get(id) ?? 0 : undefined} />
       ))}
     </div>

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import * as logic from "../src/game/logic";
+import * as mods from "../src/game/mods";
 import { useGameState } from "../src/hooks/useGameState";
 import App from "../src/App";
 
@@ -58,7 +59,9 @@ it("ignores invalid moves and restores the full turn on undo", () => {
 });
 
 it("counts one win and shows game over after continuing a final winning merge", () => {
-  vi.spyOn(logic, "initGrid").mockReturnValue([[1024,1024,8],[2,4,8],[4,2,4]]);
+  vi.spyOn(mods, "startBoard").mockReturnValue({
+    grid: [[1024,1024,8],[2,4,8],[4,2,4]], effects: {}, chain: 0, deleteAvailable: false,
+  });
   vi.spyOn(Math, "random").mockReturnValue(0);
   const { result } = renderHook(useGameState);
   act(() => result.current.move("left"));
@@ -221,4 +224,72 @@ it("stops autoplay and discards a hint that arrives after mods turn off", async 
   expect(screen.getByText("Hint")).toHaveProperty("disabled", false);
   expect(screen.getByText("Autoplay (1×)")).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+it("keeps assisted and modded records separate across undo and restart", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  vi.stubGlobal("fetch", async () => Response.json({ move: "a" }));
+  render(<App />);
+  fireEvent.click(screen.getByText("Hint"));
+  await screen.findByText("Move left");
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.click(screen.getByText("Undo"));
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  toggleMod("Combo");
+  expect(screen.getByText("Moves: 0")).toBeTruthy();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.click(screen.getByText("Statistics"));
+  expect(screen.getByText("ALL MANUAL 0")).toBeTruthy();
+  expect(screen.getByText("AI/HINT 4")).toBeTruthy();
+  expect(screen.getByText("MODS 4")).toBeTruthy();
+});
+
+it("restores a deleted tile and charge without spending a move", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const {result} = renderHook(useGameState);
+  act(() => result.current.toggleMod("delete"));
+  const before = result.current.grid;
+  act(() => result.current.removeTile(0));
+  expect(result.current.grid[0][0]).toBe(0);
+  expect(result.current).toMatchObject({moves: 0, score: 0, deleteAvailable: false});
+  act(() => result.current.undo());
+  expect(result.current).toMatchObject({grid: before, deleteAvailable: true});
+});
+
+it("restores special tiles and scoring state on undo and clears both on restart", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  localStorage.setItem("mods", JSON.stringify({ chain: true, quantum: true }));
+  const {result} = renderHook(useGameState);
+  const initial = result.current.effects;
+  expect(initial).toEqual({0: "quantum", 1: "quantum"});
+  act(() => result.current.move("left"));
+  expect(result.current.score).toBe(8);
+  act(() => result.current.undo());
+  expect(result.current).toMatchObject({effects: initial, score: 0, moves: 0});
+  act(() => result.current.toggleMod("quantum"));
+  act(() => result.current.move("left"));
+  act(() => result.current.move("right"));
+  act(() => result.current.move("left"));
+  act(() => result.current.move("left"));
+  expect(result.current).toMatchObject({multiplier: 1, score: 8});
+  act(() => result.current.move("left"));
+  expect(result.current).toMatchObject({multiplier: 2, score: 24});
+  act(() => result.current.undo());
+  expect(result.current).toMatchObject({multiplier: 1, score: 8});
+  act(() => result.current.restart());
+  expect(result.current).toMatchObject({effects: {}, score: 0, moves: 0, multiplier: 1});
+});
+
+it("keeps a win after deleting the winning tile and reaching 2048 again", () => {
+  localStorage.setItem("mods", JSON.stringify({ delete: true }));
+  vi.spyOn(logic, "initGrid").mockReturnValue([[1024,1024,0],[1024,0,0],[1024,0,0]]);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const { result } = renderHook(useGameState);
+  act(() => result.current.move("left"));
+  act(() => result.current.continueGame());
+  act(() => result.current.removeTile(0));
+  expect(result.current.hasWon).toBe(true);
+  act(() => result.current.move("up"));
+  expect(result.current.stats.wins).toBe(1);
+  expect(result.current.stats.recent[0].won).toBe(true);
 });

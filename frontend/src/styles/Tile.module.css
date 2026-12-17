@@ -1,4 +1,5 @@
 .tile {
+  position: relative;
   background: #fffaf0;
   border-radius: 9px;
   display: flex;
@@ -75,3 +76,43 @@
 @media (prefers-reduced-motion: reduce) {
   .slide { display: none; }
 }
+
+.quantum {
+  color: #52227b;
+  font-size: min(1.9rem, 5.5cqi);
+}
+
+.tile:has(.quantum) { background: #eadcff; }
+.tile:has(.frozen, .bomb) {
+  padding-top: clamp(10px, 3cqi, 14px);
+}
+
+.tile:has(.frozen) { background: #c8eeff; color: #164661; }
+.tile:has(.bomb) { background: #ffd4c4; color: #722915; }
+
+.bomb, .frozen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  background: #8c301a;
+  color: white;
+  font-size: clamp(10px, 3cqi, 14px);
+  padding: 2px 4px;
+  border-bottom-left-radius: 6px;
+}
+
+.frozen { background: #145170; }
+.bomb svg, .frozen svg { width: 1em; height: 1em; }
+
+.remove {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed #9d3025;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.remove:hover { background: #9d302520; }
+.remove:focus-visible { outline-offset: -4px; }
