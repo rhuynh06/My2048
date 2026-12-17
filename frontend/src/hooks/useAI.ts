@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Grid, Direction } from "../game/logic";
-import { convert } from "../utils/helpers";
 import { getBestMoveFromAI } from "../utils/api";
 
 async function getAutoMove(grid: Grid, signal?: AbortSignal): Promise<Direction | null> {
   try {
-    const move = await getBestMoveFromAI(grid, signal);
-    return move ? convert(move) : null;
+    return await getBestMoveFromAI(grid, signal);
   } catch {
     return null;
   }
