@@ -1,5 +1,5 @@
 // Small helper functions
-import type { Grid, Direction } from "../game/logic";
+import type { Grid } from "../game/logic";
 
 // Track the destination of each original tile while scoring the move.
 export function moveRow(row: number[]) {
@@ -32,21 +32,3 @@ export function gridsEqual(g1: Grid, g2: Grid): boolean {
   }
   return true;
 }
-
-// letters to Direction
-export function convert(moveLetter: string | null ): Direction | null {
-  switch(moveLetter) {
-    case 'a':
-      return 'left';
-    case 'w':
-      return 'up';
-    case 's':
-      return 'down';
-    case 'd':
-      return 'right';
-    default:
-      console.warn("Unknown move letter:", moveLetter);
-      return null;
-  }
-}
-

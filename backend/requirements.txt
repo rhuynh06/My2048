@@ -1,4 +1,0 @@
-fastapi>=0.100
-uvicorn
-numpy
-pydantic>=2

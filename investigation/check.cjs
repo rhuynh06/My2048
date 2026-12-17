@@ -42,9 +42,9 @@ for(const level of ['easy','hard']){
  await click('Settings');await page.locator('select').selectOption(level);await hint()
 }
 assert.equal(models,1)
-await click('Settings');await page.getByLabel('Bomb').check();await click('✕')
+await click('Settings');await page.getByRole('checkbox',{name:'Bomb',exact:true}).check();await click('✕')
 assert(await page.getByRole('button',{name:'Hint'}).isDisabled())
-await click('Settings');await page.getByLabel('Bomb').uncheck();await click('✕')
+await click('Settings');await page.getByRole('checkbox',{name:'Bomb',exact:true}).uncheck();await click('✕')
 fail=true;await page.reload();await hint();assert.equal(models,2)
 assert.equal(external,0)
 console.log({n,models,external,checks:'passed'})
