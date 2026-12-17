@@ -1,25 +1,25 @@
-"""Export the trained 4×4 lookup tables for the static worker."""
+"""Export the trained lookup tables for the static worker."""
 from pathlib import Path
 import sys
 
 import numpy as np
 
+from logic.ntuple.agent import NTupleAgent
 
-def export(source: Path, destination: Path):
-    with source.open("rb") as stream:
-        header = stream.read(168)
-        if header[:8] != b"NT4x5v1\0" or len(header) != 168 or max(header[8:]) >= 16:
-            raise ValueError("Invalid n-tuple header")
-        weights = np.fromfile(stream, dtype="<f4", count=4 * 16**5)
-        if weights.size != 4 * 16**5 or stream.read(1):
-            raise ValueError("Invalid table length")
+
+def export(source: Path, destination: Path | None = None):
+    model = NTupleAgent(source)
+    if model.weights.dtype != "<f4":
+        raise ValueError("Expected Float32 weights")
+    if destination is None:
+        suffix = "" if model.size == 4 else f"-{model.size}"
+        destination = Path(__file__).resolve().parents[2] / f"frontend/public/models/ntuple{suffix}-f16-v1.bin"
     with np.errstate(over="raise"):
-        half = weights.astype("<f2")
-    if not np.isfinite(half).all():
-        raise ValueError("Non-finite weight")
+        half = model.weights.astype("<f2")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(b"NT4x5h1\0" + header[8:] + half.tobytes())
+    header = f"NT{model.size}x5h1\0".encode("ascii")
+    destination.write_bytes(header + model.patterns.tobytes() + half.tobytes())
 
 
 if __name__ == "__main__":
-    export(Path(sys.argv[1]), Path(__file__).resolve().parents[2] / "frontend/public/models/ntuple-f16-v1.bin")
+    export(Path(sys.argv[1]))

@@ -58,7 +58,8 @@ it("ignores invalid moves and restores the full turn on undo", () => {
   expect(result.current.score).toBe(4);
   expect(result.current.stats.games).toBe(1);
   act(() => result.current.undo());
-  expect(result.current).toMatchObject({grid: before, score: 0, moves: 0, highScore: 4});
+  expect(result.current).toMatchObject({grid: before, score: 0, moves: 0, highScore: 0, category: "MODS"});
+  expect(result.current.records["ALL MANUAL"]).toBe(4);
   expect(result.current.stats.games).toBe(0);
   expect(result.current.slides).toEqual([]);
 });
@@ -170,6 +171,7 @@ it("cycles autoplay at 500, 250 and 50 ms and cancels on pause", async () => {
       expect(screen.getByText("Moves: " + index)).toBeTruthy();
       await act(() => vi.advanceTimersByTimeAsync(1));
       expect(screen.getByText("Moves: " + (index + 1))).toBeTruthy();
+      expect(screen.getByText("WITH AI")).toBeTruthy();
     }
     fireEvent.click(button);
     expect(request.mock.calls.at(-1)?.[1]?.aborted).toBe(true);
@@ -233,6 +235,8 @@ it("keeps assisted and modded records separate across undo and restart", async (
   await screen.findByText("Move left");
   fireEvent.keyDown(window, { key: "ArrowLeft" });
   fireEvent.click(screen.getByText("Undo"));
+  expect(screen.getByText("Hint")).toHaveProperty("disabled", true);
+  expect(screen.getByText("Autoplay (1×)")).toHaveProperty("disabled", true);
   fireEvent.keyDown(window, { key: "ArrowLeft" });
   toggleMod("Combo");
   expect(screen.getByText("Moves: 0")).toBeTruthy();
@@ -291,4 +295,117 @@ it("keeps a win after deleting the winning tile and reaching 2048 again", () => 
   act(() => result.current.move("up"));
   expect(result.current.stats.wins).toBe(1);
   expect(result.current.stats.recent[0].won).toBe(true);
+});
+
+it("pauses at 512 on Hard and counts one win after continuing", () => {
+  const {result} = renderHook(useGameState);
+  vi.spyOn(mods, "startBoard").mockReturnValue({
+    grid: [[256,256,0],[2,0,0],[0,0,0]], effects: {}, chain: 0, deleteAvailable: false,
+  });
+  act(() => result.current.setDifficulty("hard"));
+  act(() => result.current.move("left", true));
+  expect(result.current.shouldShowWinModal).toBe(true);
+  expect(result.current.stats.wins).toBe(1);
+  act(() => result.current.continueGame());
+  act(() => result.current.move("right", true));
+  expect(result.current.shouldShowWinModal).toBe(false);
+  expect(result.current.moves).toBe(2);
+  expect(result.current.stats.wins).toBe(1);
+});
+
+it("pauses autoplay at 2048 and resumes at the same speed after Keep Playing", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.spyOn(mods, "startBoard").mockReturnValue({
+      grid: [[1024,1024,0,0],[2,0,0,0],[0,0,0,0],[0,0,0,0]], effects: {}, chain: 0, deleteAvailable: false,
+    });
+    request.mockImplementation(async grid => grid[0][0] === 1024 ? "left" : "right");
+    render(<App />);
+    fireEvent.click(screen.getByText("Autoplay (1×)"));
+    fireEvent.click(screen.getByText("2×"));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(screen.getByText("Keep Playing")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText("Moves: 1")).toBeTruthy();
+    fireEvent.click(screen.getByText("Keep Playing"));
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(screen.getByText("Moves: 2")).toBeTruthy();
+    expect(screen.getByText("Hint")).toHaveProperty("disabled", false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("only a successful undo switches subsequent scores to MODS until restart", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const {result} = renderHook(useGameState);
+  act(() => result.current.undo());
+  expect(result.current.category).toBe("ALL MANUAL");
+  act(() => result.current.move("left", true));
+  act(() => result.current.undo());
+  act(() => result.current.move("left"));
+  expect(result.current.category).toBe("MODS");
+  expect(result.current.records).toEqual({"ALL MANUAL": 0, "AI/HINT": 4, MODS: 4});
+  act(() => result.current.restart());
+  expect(result.current.category).toBe("ALL MANUAL");
+});
+
+it("labels the active Best record after hints, undo, restart and mod changes", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  request.mockResolvedValue("left");
+  render(<App />);
+  const best = screen.getByText("Best").parentElement!;
+  expect(best.textContent).toContain("OG");
+  fireEvent.click(screen.getByText("Hint"));
+  await screen.findByText("WITH AI");
+  expect(best.textContent).toContain("WITH AI");
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.click(screen.getByText("Undo"));
+  expect(best.textContent).toContain("WITH MODS");
+  fireEvent.click(screen.getByText("New Game"));
+  expect(best.textContent).toContain("OG");
+  toggleMod("Combo");
+  expect(best.textContent).toContain("WITH MODS");
+});
+
+it("keeps nine independent records across map changes and reloads without assigning legacy scores", () => {
+  const legacy = JSON.stringify({"ALL MANUAL": 100, "AI/HINT": 200, MODS: 300});
+  localStorage.setItem("records", legacy);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const {result, unmount} = renderHook(useGameState);
+  const maps = ["easy", "medium", "hard"] as const;
+  for (const map of maps) {
+    act(() => result.current.setDifficulty(map));
+    expect(result.current.records).toEqual({"ALL MANUAL": 0, "AI/HINT": 0, MODS: 0});
+    act(() => result.current.move("left"));
+    expect(result.current.highScore).toBe(4);
+    act(() => result.current.restart());
+    act(() => result.current.move("left", true));
+    expect(result.current.highScore).toBe(4);
+    act(() => result.current.undo());
+    expect(result.current.highScore).toBe(0);
+    act(() => result.current.move("left"));
+    expect(result.current.highScore).toBe(4);
+  }
+  unmount();
+  const reloaded = renderHook(useGameState);
+  for (const map of maps) {
+    act(() => reloaded.result.current.setDifficulty(map));
+    expect(reloaded.result.current.records).toEqual({"ALL MANUAL": 4, "AI/HINT": 4, MODS: 4});
+  }
+  expect(localStorage.getItem("records")).toBe(legacy);
+});
+
+it("updates the tile preview and active mod count in Settings", () => {
+  render(<App />);
+  fireEvent.click(screen.getByText("Settings"));
+  const skin = screen.getByRole("button", {name: "Minecraft"});
+  fireEvent.click(skin);
+  expect(skin.getAttribute("aria-pressed")).toBe("true");
+  const tiles = screen.getByRole("list");
+  expect(tiles.children).toHaveLength(11);
+  expect(tiles.querySelector("img")?.getAttribute("src")).toBe("skins/minecraft/2.png");
+  fireEvent.click(screen.getByRole("checkbox", {name: "Bomb"}));
+  expect(screen.getByText("1 active")).toBeTruthy();
+  expect(screen.getByLabelText("Difficulty")).toHaveProperty("value", "medium");
 });

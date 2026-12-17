@@ -8,7 +8,7 @@ from typing import Protocol
 
 import numpy as np
 
-from logic.game import Action, Game2048
+from logic.game import Action, Game2048, target_tile
 
 
 class Agent(Protocol):
@@ -37,7 +37,7 @@ Observer = Callable[[EvaluationFrame], bool]
 @dataclass(frozen=True)
 class EvaluationResult:
     games: int
-    wins_2048: int
+    wins: int
     average_score: float
     max_tile_ever: int
     average_max_tile: float
@@ -45,7 +45,7 @@ class EvaluationResult:
 
     @property
     def win_rate(self) -> float:
-        return self.wins_2048 / self.games if self.games else 0.0
+        return self.wins / self.games if self.games else 0.0
 
 
 def evaluate_agent(
@@ -93,7 +93,7 @@ def evaluate_agent(
         max_tile = int(env.board.max())
         max_tiles.append(max_tile)
         move_counts.append(moves)
-        wins += max_tile >= 2048
+        wins += max_tile >= target_tile(size)
         if cancelled:
             break
 
@@ -104,7 +104,7 @@ def _summarize(scores, max_tiles, move_counts, wins) -> EvaluationResult:
     games = len(scores)
     return EvaluationResult(
         games=games,
-        wins_2048=wins,
+        wins=wins,
         average_score=sum(scores) / games if games else 0.0,
         max_tile_ever=max(max_tiles, default=0),
         average_max_tile=sum(max_tiles) / games if games else 0.0,

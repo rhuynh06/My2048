@@ -25,10 +25,10 @@ function App() {
     grid,
     score,
     highScore, stats, slides, history,
-    mods, toggleMod, effects, multiplier, records, category, setAssisted,
+    mods, toggleMod, effects, multiplier, records, category, usedUndo, setAssisted,
     deleting, setDeleting, deleteAvailable, removeTile,
     moves,
-    gameOver,
+    gameOver, goal,
     difficulty,
     move,
     restart,
@@ -92,7 +92,7 @@ function App() {
     <div className={styles.layout}>
       <header className={styles.header}>
         <h1><img src={header} alt="My2048" /></h1>
-        <ScoreBoard score={score} highScore={highScore} />
+        <ScoreBoard score={score} highScore={highScore} category={category} />
       </header>
       <nav className={styles.topControls} aria-label="Game menu">
         <button onClick={() => setShowSettings(true)}><Settings2 />Settings</button>
@@ -114,7 +114,7 @@ function App() {
       </Modal>
 
       {/* SETTINGS MODAL */}
-      <Modal show={showSettings} onClose={() => setShowSettings(false)} title="Settings">
+      <Modal wide show={showSettings} onClose={() => setShowSettings(false)} title="Settings">
         <SettingsPanel
           difficulty={difficulty}
           onDifficultyChange={(mode) => {
@@ -137,7 +137,7 @@ function App() {
         onClose={() => continueGame()}
         title="You Win!"
       >
-        <p>Congratulations, you reached 2048!</p>
+        <p>Congratulations, you reached {goal}!</p>
         <div style={{ display: "flex", justifyContent: "space-around", marginTop: 20 }}>
           <button onClick={restart}>New Game</button>
           <button onClick={continueGame}>Keep Playing</button>
@@ -160,7 +160,8 @@ function App() {
         <span>Moves: {moves}</span>
         {!!autoplay && <span className={styles.speed}>{autoplay}×</span>}
         <span role="status" className={hint ? styles.cue : undefined}>
-          {aiDisabled ? "Turn off mods to use hints and autoplay." : loading ? "Finding a move…" : hint ? (
+          {usedUndo && !Object.values(mods).some(Boolean) ? "Undo counts as MODS. Start a new game to use AI." :
+          aiDisabled ? "Turn off mods to use hints and autoplay." : loading ? "Finding a move…" : hint ? (
             <><b aria-hidden="true">{{ up: "↑", down: "↓", left: "←", right: "→" }[hint]}</b> Move {hint}</>
           ) : hint === null ? "Hint unavailable" : (
             <>{grid.length} × {grid.length} · {difficulty}</>
@@ -184,7 +185,10 @@ function App() {
       <div className={styles.actions}>
         <GameControls
           onRestart={restart}
-          onUndo={undo}
+          onUndo={() => {
+            setAutoplay(0);
+            undo();
+          }}
           undoDisabled={gameOver || !history.length}
         />
 

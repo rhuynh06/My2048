@@ -12,18 +12,20 @@ function halfLookup() {
   });
 }
 
-export function loadModel(buffer: ArrayBuffer): Evaluate {
-  if (buffer.byteLength !== 168 + 4 * 16 ** 5 * 2 ||
-      new TextDecoder().decode(new Uint8Array(buffer, 0, 8)) !== "NT4x5h1\0") {
+let lookup: Float32Array | undefined;
+
+export function loadModel(buffer: ArrayBuffer, size = 4): Evaluate {
+  if (![3, 4, 5].includes(size) || buffer.byteLength !== 168 + 4 * 16 ** 5 * 2 ||
+      new TextDecoder().decode(new Uint8Array(buffer, 0, 8)) !== `NT${size}x5h1\0`) {
     throw Error("Invalid Float16 model");
   }
   const patterns = new Uint8Array(buffer, 8, 160);
   const weights = new Uint16Array(buffer, 168);
-  if (patterns.some(p => p >= 16) || weights.some(w => (w & 0x7c00) === 0x7c00)) {
+  if (patterns.some(p => p >= size * size) || weights.some(w => (w & 0x7c00) === 0x7c00)) {
     throw Error("Invalid tables");
   }
-  const lookup = halfLookup();
-  return evaluator(patterns, index => lookup[weights[index]]);
+  const decode = lookup ??= halfLookup();
+  return evaluator(patterns, index => decode[weights[index]]);
 }
 
 export function evaluator(patterns: Uint8Array, weight: (index: number) => number): Evaluate {
@@ -91,7 +93,7 @@ export function choose(grid: Grid, model?: Evaluate): Direction | null {
   for (const direction of directions) {
     const { moved, newGrid, scoreGained } = moveGrid(grid, direction);
     if (!moved) continue;
-    const score = grid.length === 4 && model
+    const score = model
       ? Math.fround(scoreGained + model(newGrid)) : expected(newGrid);
     if (score > best) {
       best = score;

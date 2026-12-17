@@ -8,6 +8,8 @@ const MAX_UNDO = 10;
 export type Difficulty = "easy" | "medium" | "hard";
 const difficultySizes = { easy: 5, medium: 4, hard: 3 };
 
+const emptyRecords = { "ALL MANUAL": 0, "AI/HINT": 0, MODS: 0 };
+
 export interface Statistics {
   games: number;
   wins: number;
@@ -28,13 +30,17 @@ function start(size: number, mods: Mods): Turn {
 
 export function useGameState() {
   const [mods, setMods] = useLocalStorage<Mods>("mods", {});
+  const [usedUndo, setUsedUndo] = useState(false);
   const [assisted, setAssisted] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [difficulty, setDifficultyState] = useState<Difficulty>("medium");
   const [turn, setTurn] = useState(() => start(difficultySizes.medium, mods));
   const { grid, score, moves, continued } = turn;
-  const [records, setRecords] = useLocalStorage("records", { "ALL MANUAL": 0, "AI/HINT": 0, MODS: 0 });
-  const category = Object.values(mods).some(Boolean) ? "MODS" : assisted ? "AI/HINT" : "ALL MANUAL";
+  const [recordsByDifficulty, setRecordsByDifficulty] = useLocalStorage("recordsByDifficulty", {
+    easy: emptyRecords, medium: emptyRecords, hard: emptyRecords,
+  });
+  const records = recordsByDifficulty[difficulty];
+  const category: keyof typeof records = usedUndo || Object.values(mods).some(Boolean) ? "MODS" : assisted ? "AI/HINT" : "ALL MANUAL";
   const highScore = records[category];
   const [stats, setStats] = useLocalStorage<Statistics>("gameStats", {
     games: 0, wins: 0, bestTile: 0, recent: [],
@@ -42,7 +48,8 @@ export function useGameState() {
   const [history, setHistory] = useState<{ turn: Turn; stats: Statistics }[]>([]);
   const [slides, setSlides] = useState<Slide[]>([]);
   const gameOver = isGameOver(turn, mods);
-  const hasWon = continued || getMaxTile(grid) >= 2048;
+  const goal = difficulty === "hard" ? 512 : 2048;
+  const hasWon = continued || getMaxTile(grid) >= goal;
   const shouldShowWinModal = hasWon && !continued;
 
   const saveTurn = (next: Turn, slides: Slide[]) => {
@@ -58,7 +65,7 @@ export function useGameState() {
   };
 
   const move = (dir: Direction, automatic = false) => {
-    if (gameOver || shouldShowWinModal) return;
+    if (gameOver || shouldShowWinModal || (automatic && category === "MODS")) return;
     const result = resolveMove(turn, dir, mods);
     if (!result.moved) return;
 
@@ -67,7 +74,7 @@ export function useGameState() {
       moves: moves + 1, continued,
     };
     const maxTile = getMaxTile(next.grid);
-    const won = hasWon || maxTile >= 2048;
+    const won = hasWon || maxTile >= goal;
     const current = { score: next.score, moves: next.moves, size: grid.length, won };
     setStats({
       games: stats.games + Number(moves === 0),
@@ -78,11 +85,17 @@ export function useGameState() {
     saveTurn(next, result.slides);
     if (automatic) setAssisted(true);
     const record = automatic ? "AI/HINT" : category;
-    if (next.score > records[record]) setRecords({ ...records, [record]: next.score });
+    if (next.score > records[record]) {
+      setRecordsByDifficulty({
+        ...recordsByDifficulty,
+        [difficulty]: { ...records, [record]: next.score },
+      });
+    }
   };
 
   const reset = (mode: Difficulty, settings: Mods) => {
     setAssisted(false);
+    setUsedUndo(false);
     setDeleting(false);
     setDifficultyState(mode);
     setTurn(start(difficultySizes[mode], settings));
@@ -94,6 +107,7 @@ export function useGameState() {
     if (!history.length || gameOver || shouldShowWinModal) return;
     const [previous, ...rest] = history;
     setDeleting(false);
+    setUsedUndo(true);
     setTurn(previous.turn);
     setStats(previous.stats);
     setHistory(rest);
@@ -101,8 +115,8 @@ export function useGameState() {
   };
 
   return {
-    grid, score, highScore, moves, history, gameOver, hasWon, difficulty, stats, slides,
-    mods, records, category, setAssisted, deleting, setDeleting, removeTile,
+    grid, score, highScore, moves, history, gameOver, goal, hasWon, difficulty, stats, slides,
+    mods, records, category, usedUndo, setAssisted, deleting, setDeleting, removeTile,
     effects: turn.effects, multiplier: turn.multiplier, deleteAvailable: turn.deleteAvailable,
     move, restart: () => reset(difficulty, mods), undo,
     setDifficulty: (mode: Difficulty) => reset(mode, mods),

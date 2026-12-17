@@ -1,10 +1,20 @@
 .scoreboard { display: flex; gap: 8px; }
 .scoreItem {
+  display: grid;
+  align-content: center;
   text-align: center;
   background: #ebe9df;
   padding: 7px clamp(6px, 2vw, 14px);
   min-width: clamp(50px, 13vw, 68px);
   border-radius: 12px;
+}
+.category {
+  min-width: 6.4em;
+  white-space: nowrap;
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #46574e;
 }
 .label { font-size: .69rem; text-transform: uppercase; font-weight: 750; letter-spacing: .1em; color: #58665f; }
 .value { font-size: clamp(1rem, 4.6vw, 1.45rem); font-weight: 800; line-height: 1.2; }

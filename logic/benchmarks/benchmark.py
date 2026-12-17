@@ -30,7 +30,7 @@ def benchmark(factories, seeds, size, directory):
             result = evaluate_agent(lambda _: agent, [seed], size=size)
             rows.append(dict(agent=name, seed=seed, score=result.average_score,
                              max_tile=result.max_tile_ever, moves=result.average_moves,
-                             win=result.wins_2048,
+                             win=result.wins,
                              seconds=perf_counter() - start, decision_seconds=agent.seconds))
         results = pd.DataFrame(rows)
         results.to_csv(directory / "evaluation-games.csv", index=False)

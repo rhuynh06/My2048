@@ -3,7 +3,7 @@ import type { Grid, Direction } from "../game/logic";
 let worker: Worker | undefined;
 let sequence = 0;
 const pending = new Map<number, (move: Direction | null) => void>();
-const url = new URL(import.meta.env.BASE_URL + "models/ntuple-f16-v1.bin", location.href).href;
+const models = new URL(import.meta.env.BASE_URL + "models/", location.href);
 
 export async function getBestMoveFromAI(grid: Grid, signal?: AbortSignal): Promise<Direction | null> {
   if (signal?.aborted) return null;
@@ -16,6 +16,8 @@ export async function getBestMoveFromAI(grid: Grid, signal?: AbortSignal): Promi
       for (const done of pending.values()) done(null);
     };
   }
+  const suffix = grid.length === 4 ? "" : `-${grid.length}`;
+  const url = new URL(`ntuple${suffix}-f16-v1.bin`, models).href;
   const id = ++sequence;
   return new Promise(resolve => {
     const abort = () => done(null);

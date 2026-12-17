@@ -11,7 +11,7 @@ export default function StatisticsPanel({ stats }: { stats: Statistics }) {
         <div><dt>Win rate</dt><dd>{rate}</dd></div>
         <div><dt>Highest tile</dt><dd>{stats.bestTile || "—"}</dd></div>
       </dl>
-      <p>Games count from the first move, including autoplay and restarts. Reaching 2048 counts as one win.</p>
+      <p>Games count from the first move, including autoplay and restarts. A win means reaching 512 on Hard or 2048 on Medium and Easy.</p>
       {stats.recent.length > 0 && (
         <table>
           <caption>Recent games · newest first</caption>

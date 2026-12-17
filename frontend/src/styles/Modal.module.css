@@ -87,3 +87,10 @@
 .modal button, .modal select { min-height: 44px; min-width: 44px; font-size: 1rem; }
 
 .content button { border: none; background: #24564b; color: white; border-radius: 10px; padding: 0 14px; }
+
+@media (min-width: 740px) {
+  .modal.wide { width: min(94vw, 800px); padding: 0 24px 24px; }
+}
+.wide .header { border-bottom: 1px solid #e3dfd5; margin-bottom: 16px; padding-bottom: 6px; }
+.wide .header h2 { color: #264c43; }
+.wide .header button { color: #53645e; margin-right: -10px; }

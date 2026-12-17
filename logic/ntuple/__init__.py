@@ -1,1 +1,1 @@
-"""4×4 afterstate value model trained with C++ TD(0)."""
+"""Board-specific afterstate value models trained with C++ TD(0)."""

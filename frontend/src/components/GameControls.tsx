@@ -24,6 +24,7 @@ const GameControls: React.FC<GameControlProps> = ({
       </button>
       <button
         className={`${styles.buttonBase} ${styles.primary}`}
+        title="Undo counts as MODS and disables hints and autoplay until restart."
         onClick={onUndo}
         disabled={undoDisabled}
       >

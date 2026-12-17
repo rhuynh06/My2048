@@ -23,3 +23,14 @@ it("rejects malformed and non-finite weights", () => {
   new Uint16Array(data,168)[0] = 0x7c00;
   expect(() => loadModel(data)).toThrow();
 });
+
+it.each([3, 5])("checks the model size and positions on a %i-wide board", size => {
+  const data = model();
+  const bytes = new Uint8Array(data);
+  bytes[2] = String(size).charCodeAt(0);
+  bytes[8] = size * size - 1;
+  expect(() => loadModel(data, 4)).toThrow();
+  expect(() => loadModel(data, size)).not.toThrow();
+  bytes[8]++;
+  expect(() => loadModel(data, size)).toThrow();
+});

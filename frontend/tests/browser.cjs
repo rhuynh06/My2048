@@ -34,14 +34,14 @@ assert(n>1)
 await page.waitForTimeout(300);assert.equal(await count(),n)
 await click('Undo');assert.equal(await count(),n-1)
 await click('New Game');assert.equal(await count(),0)
-for(const level of ['easy','hard']){
+for(const level of ['easy','hard','easy','medium']){
  await click('Settings');await page.locator('select').selectOption(level);await hint()
 }
-assert.equal(models,1)
+assert.equal(models,3)
 await click('Settings');await page.getByRole('checkbox',{name:'Bomb',exact:true}).check();await click('✕')
 assert(await page.getByRole('button',{name:'Hint'}).isDisabled())
 await click('Settings');await page.getByRole('checkbox',{name:'Bomb',exact:true}).uncheck();await click('✕')
-fail=true;await page.reload();await hint();assert.equal(models,2)
+fail=true;await page.reload();await hint();assert.equal(models,4)
 assert.equal(external,0)
 console.log({n,models,external,checks:'passed'})
 await browser.close()})().catch(e=>{console.error(e);process.exit(1)})

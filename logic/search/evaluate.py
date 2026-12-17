@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from logic.game import target_tile
 from logic.search import configs
 from logic.helpers.evaluate import evaluate_agent
 from logic.search import ExpectimaxAgent, GreedyAgent, MCTSAgent
@@ -85,7 +86,7 @@ def run(family="search"):
         result = evaluator(factory, range(args.seed, args.seed + args.games),
                            size=args.size, **options)
         print(f"games: {result.games}")
-        print(f"2048 win rate: {result.win_rate:.1%}")
+        print(f"{target_tile(args.size)} win rate: {result.win_rate:.1%}")
         print(f"average score: {result.average_score:.1f}")
         print(f"average max tile: {result.average_max_tile:.1f}")
         print(f"max tile ever: {result.max_tile_ever}")

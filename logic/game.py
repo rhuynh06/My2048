@@ -14,6 +14,10 @@ ACTIONS: tuple[Action, ...] = ("up", "left", "down", "right")
 STATE_CHANNELS = 17
 
 
+def target_tile(size: int) -> int:
+    return 512 if size == 3 else 2048
+
+
 def apply_action(board: NDArray[np.integer], action: Action) -> tuple[Board, bool, int]:
     """Return the moved board, whether it changed, and the score gained."""
     if action not in ACTIONS:
